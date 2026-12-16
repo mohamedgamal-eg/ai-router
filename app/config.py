@@ -76,6 +76,15 @@ SPECS: Dict[str, ProviderSpec] = {
         key_env="OPENROUTER_API_KEY",
         notes="موديلات :free بدون كارت",
     ),
+    "cohere": ProviderSpec(
+        name="cohere",
+        label="Cohere",
+        kind="openai",
+        base_url="https://api.cohere.ai/compatibility/v1",
+        model="command-a-03-2025",
+        key_env="COHERE_API_KEY",
+        notes="مفتاح تجريبي مجاني بدون كارت",
+    ),
     "mistral": ProviderSpec(
         name="mistral",
         label="Mistral",

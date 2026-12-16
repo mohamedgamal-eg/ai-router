@@ -1,0 +1,25 @@
+[Unit]
+Description=AI Router — تبديل تلقائي بين مزودي الذكاء الاصطناعي
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ai-router
+Group=ai-router
+WorkingDirectory=/opt/ai-router
+EnvironmentFile=/opt/ai-router/.env
+ExecStart=/usr/bin/python3 -m app.main
+Restart=always
+RestartSec=5
+# تقوية بسيطة
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/ai-router/data
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

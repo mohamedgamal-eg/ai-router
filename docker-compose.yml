@@ -1,0 +1,18 @@
+services:
+  ai-router:
+    build: .
+    image: ai-router:1.0.0
+    container_name: ai-router
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    volumes:
+      # قاعدة البيانات (المحادثات والحصص) تفضل موجودة بعد أي إعادة تشغيل
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:8080/api/version', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -1,0 +1,36 @@
+# نشر مجاني على Render (بدون كارت) + ذاكرة ثابتة على Turso (بدون كارت)
+# الخطوات: ريبو Git → New > Blueprint أو Web Service → هذا الملف يتكفّل بالباقي.
+services:
+  - type: web
+    name: ai-router
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: "python3 -c 'import sys; print(sys.version)'"
+    startCommand: "python3 -m app.main"
+    healthCheckPath: /api/version
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: AI_ROUTER_ORDER
+        value: "groq,gemini,demo"
+      - key: TZ_NAME
+        value: "Africa/Cairo"
+      - key: HISTORY_LIMIT
+        value: "40"
+      - key: MAX_RETRIES
+        value: "2"
+      # الذاكرة الثابتة: من لوحة Turso (Database URL + Token)
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      # حماية اختيارية: لو حطيت قيمة، الـ API بيفتح بالتوكن بس
+      - key: API_TOKEN
+        sync: false
+      # مفاتيح المزوّدين — تتضاف من لوحة Render، مش من المتصفح
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

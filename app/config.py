@@ -72,7 +72,7 @@ SPECS: Dict[str, ProviderSpec] = {
         label="OpenRouter",
         kind="openai",
         base_url="https://openrouter.ai/api/v1",
-        model="",  # اختر موديل :free من openrouter.ai/models?max_price=0
+        model="z-ai/glm-5.3:free",
         key_env="OPENROUTER_API_KEY",
         notes="موديلات :free بدون كارت",
     ),

@@ -144,9 +144,37 @@
     border-radius:12px; font-size:12.5px; z-index:50; opacity:0; transition:opacity .2s; pointer-events:none
   }
   .toast.show{opacity:1}
+
+  /* ---------- شاشة القفل ---------- */
+  .lock{position:fixed;inset:0;z-index:120;background:radial-gradient(1200px 600px at 50% -10%,#1a2135,#0f1117 60%);
+        display:grid;place-items:center;padding:24px}
+  .lock.hide{display:none}
+  .lock-card{width:100%;max-width:360px;background:var(--bg-2);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .lock-card .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;
+        background:linear-gradient(135deg,#4f8cff,#22c55e);margin-bottom:12px}
+  .lock-card h2{margin:0 0 6px;font-size:17px}
+  .lock-card p{margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
+  .lock-card input{width:100%;background:var(--bg-3);border:1px solid var(--line);color:var(--text);
+        border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;letter-spacing:.5px}
+  .lock-card input:focus{outline:none;border-color:var(--accent)}
+  .lock-card button{width:100%;margin-top:10px;background:var(--accent);color:#fff;border:0;border-radius:12px;
+        padding:12px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer}
+  .lock-card button:disabled{opacity:.6}
+  .lock-err{color:#ffb4b4;font-size:12.5px;margin-top:10px;min-height:16px}
 </style>
 </head>
 <body>
+<div class="lock hide" id="lock">
+  <div class="lock-card">
+    <div class="ic">🔒</div>
+    <h2>دخول محمي</h2>
+    <p>اكتب كود الدخول مرة واحدة بس. المتصفح هيفتكره، ومش هتحتاج تكتبه تاني على الجهاز ده.</p>
+    <input id="lockInput" type="password" autocomplete="current-password" placeholder="كود الدخول" dir="ltr">
+    <button id="lockBtn">دخول</button>
+    <div class="lock-err" id="lockErr"></div>
+  </div>
+</div>
+
 <header>
   <button class="icon-btn" id="btnDrawer" aria-label="المحادثات">☰</button>
   <div class="logo"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l4 10h4"/><path d="M3 17h4l4-10h4"/><path d="M17 4l3 3-3 3"/><path d="M17 14l3 3-3 3"/></svg></div>
@@ -222,9 +250,30 @@
     clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 4200);
   }
 
+  // ---------- كود الدخول ----------
+  const TOKEN_KEY = "ai_router_code";
+  const getCode = () => localStorage.getItem(TOKEN_KEY) || "";
+  function lockShow(msg){
+    $("lock").classList.remove("hide");
+    if(msg) $("lockErr").textContent = msg;
+    setTimeout(function(){ try{ $("lockInput").focus(); }catch(e){} }, 60);
+  }
+  async function codeWorks(code){
+    try{
+      const res = await fetch("/api/version", {headers:{"X-API-Token": code}});
+      return res.ok;
+    }catch(e){ return false; }
+  }
+
   async function api(path, opts){
-    const res = await fetch(path, Object.assign({headers:{"Content-Type":"application/json"}}, opts||{}));
-    const data = await res.json().catch(()=>({}));
+    const o = Object.assign({}, opts||{});
+    const headers = Object.assign({"Content-Type":"application/json"}, o.headers||{});
+    const code = getCode();
+    if(code) headers["X-API-Token"] = code;
+    o.headers = headers;
+    const res = await fetch(path, o);
+    const data = await res.json().catch(function(){ return {}; });
+    if(res.status === 401){ lockShow("الكود مش صح. جرّب تاني."); }
     if(!res.ok) throw Object.assign(new Error((data.error && data.error.message) || ("HTTP " + res.status)), {data, status:res.status});
     return data;
   }
@@ -441,7 +490,7 @@
   $("panel").onclick = (e) => { if(e.target.id === "panel") $("panel").classList.remove("open"); };
 
   // ---------- البداية ----------
-  (async function init(){
+  async function boot(){
     const params = new URLSearchParams(location.search);
     const deep = params.get("session");
     if(deep){ state.sessionId = deep; localStorage.setItem("ai_router_session", deep); }
@@ -450,6 +499,28 @@
     loadSessions();
     if(location.hash === "#quota"){ $("panel").classList.add("open"); refreshQuota(); }
     setInterval(refreshHealth, 20000);
+  }
+
+  async function unlock(){
+    const v = ($("lockInput").value || "").trim();
+    if(!v) return;
+    const btn = $("lockBtn"); btn.disabled = true; $("lockErr").textContent = "";
+    const ok = await codeWorks(v);
+    btn.disabled = false;
+    if(!ok){ $("lockErr").textContent = "الكود مش صح. جرّب تاني."; return; }
+    localStorage.setItem(TOKEN_KEY, v);
+    $("lockInput").value = "";
+    $("lock").classList.add("hide");
+    boot();
+  }
+  $("lockBtn").onclick = unlock;
+  $("lockInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); unlock(); } });
+
+  (async function start(){
+    const saved = getCode();
+    if(saved && await codeWorks(saved)){ $("lock").classList.add("hide"); boot(); return; }
+    if(saved) localStorage.removeItem(TOKEN_KEY);
+    lockShow();
   })();
 })();
 </script>

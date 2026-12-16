@@ -36,7 +36,7 @@ class PayloadShapeTest(unittest.TestCase):
         msgs = call["payload"]["messages"]
         self.assertEqual(msgs[0], {"role": "system", "content": "أنت مساعد"})
         self.assertEqual([m["role"] for m in msgs], ["system", "user", "assistant", "user"])
-        self.assertEqual(call["payload"]["model"], "llama-3.3-70b-versatile")
+        self.assertEqual(call["payload"]["model"], "qwen/qwen3.8-27b")
 
     def test_gemini_payload_uses_model_role_and_system_instruction(self):
         p = build("gemini")

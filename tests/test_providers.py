@@ -96,3 +96,33 @@ class ClassifyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MaxTokensOverrideTest(unittest.TestCase):
+    """حد الرموز لكل مزود على حدة (يفيد المزودين بحصة صغيرة زي Groq)."""
+
+    def test_provider_max_tokens_overrides_global(self):
+        from .common import Harness
+        from .fakes import ok_openai
+
+        h = Harness(env={"GROQ_MAX_TOKENS": "400", "MAX_TOKENS": "1024"})
+        try:
+            h.transport.queue("groq", ok_openai("تمام"))
+            h.router.chat("هلا")
+            call = [c for c in h.transport.calls if c["provider"] == "groq"][0]
+            self.assertEqual(call["payload"]["max_tokens"], 400)
+        finally:
+            h.close()
+
+    def test_global_max_tokens_used_when_provider_has_none(self):
+        from .common import Harness
+        from .fakes import ok_openai
+
+        h = Harness(env={"MAX_TOKENS": "777"})
+        try:
+            h.transport.queue("groq", ok_openai("تمام"))
+            h.router.chat("هلا")
+            call = [c for c in h.transport.calls if c["provider"] == "groq"][0]
+            self.assertEqual(call["payload"]["max_tokens"], 777)
+        finally:
+            h.close()

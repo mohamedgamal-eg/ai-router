@@ -182,6 +182,7 @@ class ProviderConfig:
     enabled: bool = True
     daily_requests: int = 0   # 0 = بدون سقف معروف
     daily_tokens: int = 0
+    max_tokens: int = 0       # 0 = استخدم الإعداد العام
     extra_headers: Dict[str, str] = field(default_factory=dict)
     notes: str = ""
 
@@ -256,6 +257,7 @@ def _provider_from_env(env: Mapping[str, str], spec: ProviderSpec) -> ProviderCo
         enabled=_get_bool(env, f"{up}_ENABLED", not spec.needs_enable),
         daily_requests=_get_int(env, f"{up}_DAILY_REQUESTS", 0),
         daily_tokens=_get_int(env, f"{up}_DAILY_TOKENS", 0),
+        max_tokens=_get_int(env, f"{up}_MAX_TOKENS", 0),
         extra_headers=headers,
         notes=spec.notes,
     )

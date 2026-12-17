@@ -138,7 +138,7 @@ class Provider:
             "model": self.cfg.model,
             "messages": msgs,
             "temperature": self.settings.temperature,
-            "max_tokens": self.settings.max_tokens,
+            "max_tokens": self.cfg.max_tokens or self.settings.max_tokens,
             "stream": False,
         }
         url = f"{self.cfg.base_url}/chat/completions"
@@ -155,7 +155,7 @@ class Provider:
             "contents": contents,
             "generationConfig": {
                 "temperature": self.settings.temperature,
-                "maxOutputTokens": self.settings.max_tokens,
+                "maxOutputTokens": self.cfg.max_tokens or self.settings.max_tokens,
             },
         }
         if system:

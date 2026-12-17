@@ -271,9 +271,17 @@
     const code = getCode();
     if(code) headers["X-API-Token"] = code;
     o.headers = headers;
-    const res = await fetch(path, o);
+    let res;
+    try{
+      res = await fetch(path, o);
+    }catch(e){
+      throw Object.assign(new Error("مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تاني"), {status:0});
+    }
     const data = await res.json().catch(function(){ return {}; });
     if(res.status === 401){ lockShow("الكود مش صح. جرّب تاني."); }
+    if(res.status === 502 || res.status === 503 || res.status === 504){
+      throw Object.assign(new Error("السيرفر مشغول أو بيعيد التشغيل دلوقتي — جرّب تاني بعد لحظة"), {data, status:res.status});
+    }
     if(!res.ok) throw Object.assign(new Error((data.error && data.error.message) || ("HTTP " + res.status)), {data, status:res.status});
     return data;
   }

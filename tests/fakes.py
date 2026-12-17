@@ -12,6 +12,7 @@ DOMAIN_MAP = {
     "openrouter.ai": "openrouter",
     "api.mistral.ai": "mistral",
     "api.openai.com": "openai",
+    "api.telegram.org": "telegram",
     "127.0.0.1:11434": "ollama",
     "localhost:11434": "ollama",
 }

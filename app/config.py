@@ -222,6 +222,20 @@ class ProviderConfig:
         }
 
 
+def _get_int_list(env: Mapping[str, str], key: str) -> list[int]:
+    raw = env.get(key, "") or ""
+    out: list[int] = []
+    for part in str(raw).replace(";", ",").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            out.append(int(part))
+        except ValueError:
+            continue
+    return out
+
+
 def _provider_from_env(env: Mapping[str, str], spec: ProviderSpec) -> ProviderConfig:
     up = spec.name.upper()
     key = env.get(spec.key_env, "") if spec.key_env else ""
@@ -271,6 +285,9 @@ class Settings:
     allow_anonymous: bool = True
     rate_limit_per_hour: int = 120
     api_token: str = ""
+    telegram_token: str = ""
+    telegram_secret: str = ""
+    telegram_chats: list[int] = field(default_factory=list)
     turso_url: str = ""
     turso_token: str = ""
     providers: Dict[str, ProviderConfig] = field(default_factory=dict)
@@ -331,6 +348,9 @@ def load_settings(env: Optional[Mapping[str, str]] = None, dotenv: str | Path = 
         health_probe_interval=_get_float(env, "HEALTH_PROBE_INTERVAL", 300.0),
         rate_limit_per_hour=_get_int(env, "RATE_LIMIT_PER_HOUR", 120),
         api_token=env.get("API_TOKEN", "").strip(),
+        telegram_token=env.get("TELEGRAM_BOT_TOKEN", "").strip(),
+        telegram_secret=env.get("TELEGRAM_WEBHOOK_SECRET", "").strip(),
+        telegram_chats=_get_int_list(env, "TELEGRAM_ALLOWED_CHAT_ID"),
         turso_url=env.get("TURSO_DATABASE_URL", "").strip(),
         turso_token=env.get("TURSO_AUTH_TOKEN", "").strip(),
         providers=providers,

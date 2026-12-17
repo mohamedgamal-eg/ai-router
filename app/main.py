@@ -19,6 +19,7 @@ from .errors import AllProvidersFailed
 from .providers import Transport
 from .router import Router
 from .store import Store, make_store
+from .telegram import TelegramBot
 
 STATIC_DIR = Path(__file__).parent / "static"
 MAX_BODY = 256 * 1024
@@ -57,6 +58,16 @@ class App:
                              now_fn=self.now_fn, sleep_fn=sleep_fn)
         self.started_at = self.now_fn().isoformat()
         self.limiter = RateLimiter(settings.rate_limit_per_hour)
+        self.telegram: Optional[TelegramBot] = None
+        if settings.telegram_token and settings.telegram_secret and settings.telegram_chats:
+            self.telegram = TelegramBot(
+                token=settings.telegram_token,
+                secret=settings.telegram_secret,
+                allowed_chats=settings.telegram_chats,
+                router=self.router,
+                transport=self.router.transport,
+                timeout=settings.request_timeout,
+            )
 
     # ---------- بيانات ----------
     def storage_health(self) -> dict[str, Any]:
@@ -216,6 +227,9 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
         query = parse_qs(parsed.query)
+        if path.startswith("/hook/"):
+            self._telegram(path)
+            return
         if not self._authorized(query):
             self._error(401, "unauthorized", "توكن غير صحيح")
             return
@@ -230,6 +244,30 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:  # لا نقفل الاتصال أبدًا بدون رد
             self.log_message("unhandled error on %s: %s", path, exc)
             self._error(500, "server_error", str(exc))
+
+    def _telegram(self, path: str) -> None:
+        """مسار ويب هوك تيليجرام: سرّي، ومقبول من شات واحد بس."""
+        bot = self.app.telegram
+        if bot is None:
+            self._error(404, "not_found", "الصفحة غير موجودة")
+            return
+        given = path[len("/hook/"):].strip("/")
+        header = self.headers.get("X-Telegram-Bot-Api-Secret-Token")
+        if not bot.secret_ok(given, header):
+            self._error(404, "not_found", "الصفحة غير موجودة")
+            return
+        try:
+            body = self._body()
+        except ValueError:
+            self._json(200, {"ok": True})
+            return
+        try:
+            result = bot.handle_update(body)
+        except Exception as exc:  # مانقفلش الاتصال ولا نخلي تيليجرام يعيد بلا نهاية
+            self.log_message("telegram error: %s", exc)
+            result = {"ok": False, "error": str(exc)[:200]}
+        payload = {k: v for k, v in result.items() if k != "ok"}
+        self._json(200, {"ok": True, **payload})
 
     def _route_post(self, app: "App", path: str, body: dict[str, Any]) -> None:
         if path == "/api/chat":

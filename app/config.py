@@ -85,6 +85,15 @@ SPECS: Dict[str, ProviderSpec] = {
         key_env="COHERE_API_KEY",
         notes="مفتاح تجريبي مجاني بدون كارت",
     ),
+    "cloudflare": ProviderSpec(
+        name="cloudflare",
+        label="Cloudflare Workers AI",
+        kind="openai",
+        base_url="https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
+        model="@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        key_env="CLOUDFLARE_API_TOKEN",
+        notes="مجاني بدون كارت — ١٠ آلاف نيورون يوميًا",
+    ),
     "mistral": ProviderSpec(
         name="mistral",
         label="Mistral",

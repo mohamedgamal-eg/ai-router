@@ -240,7 +240,7 @@
 
   const fmt = (n) => new Intl.NumberFormat("ar-EG").format(n);
   const LABEL = {demo:"وضع تجريبي", groq:"Groq", gemini:"Gemini", openrouter:"OpenRouter",
-                 cohere:"Cohere", mistral:"Mistral", openai:"OpenAI", ollama:"Ollama"};
+                 cohere:"Cohere", cloudflare:"Cloudflare", mistral:"Mistral", openai:"OpenAI", ollama:"Ollama"};
   const label = (name) => LABEL[name] || name;
   const timeOf = (iso) => { try { return new Date(iso).toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}); } catch(e){ return ""; } };
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
